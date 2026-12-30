@@ -295,6 +295,25 @@ body.kpWeb #letters36{display:none!important}
 [data-fixture] svg{width:16px;height:16px;flex:none}
 .finger #backPanel{display:none!important}
 .finger.panelOff #roomStrip #backPanel{display:block!important}
+</style><style>#tools363{display:flex;gap:6px;background:white;align-items:center;border-bottom:1px solid #e5e8ec;flex:none;padding:4px 10px;overflow:auto}
+#tools363 button{font-size:12px;color:#164e67;white-space:nowrap;background:#f0f6f9;border:none;padding:8px 10px}
+#site363{border:0;border-radius:17px;width:min(94vw,410px);max-height:88dvh;overflow:auto;color:#233544;padding:16px;box-shadow:0 15px 55px #10243a42;font:14px/1.5 Arial,sans-serif}
+#site363::backdrop{background:#122b435c}
+#site363 label,#site363 small{display:block;color:#465c70;margin:6px 0;font-size:13px}
+#site363 input,#site363 select,#site363 textarea{display:block;width:100%;font:16px Arial;border:1px solid #cad5dc;padding:9px 8px;border-radius:8px;margin:5px 0;background:white;color:#1c3344}
+#site363 button{padding:9px 12px}
+.row363{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:10px}
+.f363,.pics363{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.large363,.span363{grid-column:1/-1}
+.pics363 img{width:100%;height:96px;object-fit:cover;border-radius:9px;cursor:zoom-in}
+.large363 img{height:auto;cursor:zoom-out}
+.foot363{position:sticky;bottom:-16px;background:white;padding:10px 0;margin:0}
+.foot363 button{flex:1}
+.msg363{color:#ad4c15}
+@media(max-width:430px){#tools363{padding:4px;gap:3px}#tools363 button{font-size:11px;flex:auto;padding:9px 4px}}
+#label363{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#label363 i{position:absolute;height:1px;transform-origin:left;background:#247b85}
+#label363 button{position:absolute;pointer-events:auto;white-space:nowrap;border:1px solid #bfdad9;border-radius:6px;background:#f6ffff;color:#096568;font:600 11px Arial;padding:5px 1px;z-index:1}
 </style></head>
 <body>
 <header>
@@ -305,7 +324,7 @@ body.kpWeb #letters36{display:none!important}
  <button class="plain" id="goUndo" title="Hoàn tác · Ctrl+Z"></button>
  <button class="plain" id="goConfig" title="Chỉnh chi tiết và gia công"></button>
 </header>
-<div id="projectStrip"><b style="color:#36434d">Kitchen Pro</b> 3.6.2 DEV <span>·</span> <span id="localState">Công trình lưu trên máy</span><div class="sp"></div>
+<div id="projectStrip"><b style="color:#36434d">Kitchen Pro</b> 3.6.3 DEV <span>·</span> <span id="localState">Công trình lưu trên máy</span><div class="sp"></div>
 <button id="openLog">Nhật ký</button><button id="reloadKP">↻ Cập nhật</button><span id="kps36"></span><button hidden id="recover36">Khôi phục</button><button id="letters36" title="Bản đo nhận từ thợ">Bản vẽ</button><button id="cloud36">☁ Cloud</button><button id="saveLocal" class="pri">Lưu công trình</button></div>
 <div id="roomStrip"><div id="roomList"></div><button id="newRoom">＋ Phòng</button><div class="sp"></div><button class="sm" id="retrace">↺ Vẽ lại</button><button class="sm danger" id="dropRoom">× Xóa phòng</button><button class="sm" id="roomConfig">Thiết lập phòng</button><button class="sm" id="backPanel">Hiện bảng</button><button class="sm" id="maximize">Mở rộng</button></div>
 <div id="libraryControls" hidden>  <select id="selPreset"><option value="">Mẫu bếp có sẵn…</option><option value="dmh">DMH · Mộng, cam và kính</option><option value="straight">Bếp thẳng</option><option value="L">Bếp chữ L</option><option value="U">Bếp chữ U</option><option value="par">Bếp song song</option></select>
@@ -548,7 +567,7 @@ function rectInfo(){
 }
 function setPoly(poly,resetContent){
   delete S.room.open;S.room.poly=normPoly(poly);
-  if(resetContent){delete S.room.extraLines;const n=S.room.poly.length;S.walls=blankWalls(n);S.items=blankItems(n);S.objs=[];S.room.services=[];S.sel=null;S.wall=0;}
+  if(resetContent){delete S.room.survey;delete S.room.extraLines;const n=S.room.poly.length;S.walls=blankWalls(n);S.items=blankItems(n);S.objs=[];S.room.services=[];S.sel=null;S.wall=0;}
   GC=null;V.fit=true;
 }
 function hasContent(){return extraLines().length>0||marks().length>0||S.objs.length>0||S.items.some(x=>x.base.length||x.upper.length);}
@@ -1014,7 +1033,7 @@ function saveMark(){
  (S.room.services||(S.room.services=[])).push(t);draft=[];S.tool='select';S.sel={k:'service',id:t.id};render();
  if(t.kind==='floor'&&!underSink(t))toast('Thoát sàn nằm ngoài khoang chậu.','warn');
 }
-function removeMark(t){snap();S.room.services=marks().filter(x=>x!==t);S.sel=null;render();}
+function removeMark(t){snap();if(S.room.survey)delete S.room.survey['item:'+t.id];S.room.services=marks().filter(x=>x!==t);S.sel=null;render();}
 function markHit(x,y){
  const p=toW(x,y),lim=7/V.sc;
  for(const t of marks().filter(visibleMark).slice().reverse()){
@@ -1040,7 +1059,12 @@ function drawServices(g){
  if(floor){g.fillStyle=color;g.fillText('⊕',X(x)-5,Yc(y));g.fillStyle='#ffffff';g.fillRect(X(x)-22,Yc(y)+10,44,16);g.fillStyle=color;g.fillText('Ø'+t.dia,X(x)-14,Yc(y)+18);}
  });
  }
- marks().filter(visibleMark).forEach(t=>paint(t,t===selectedMark()));
+ marks().filter(visibleMark).forEach(t=>{
+ paint(t,t===selectedMark())
+ if(dimLevel&&['waste','feed'].includes(t.kind))t.pts.slice(1).forEach((q,j)=>{
+ const a=t.pts[j];tag363(g,X((a[0]+q[0])/2),Yc((a[1]+q[1])/2)-12,'Ø'+fmt(t.dia)+' · '+fmt(dist(a,q))+' mm')
+ })
+ });
  if(S.tool==='column'&&M.in){const t=newPost([0,0]),q=snapPost([M.x,M.y],t,M.alt);t.pts=[q.p];t.stuck=q.stuck;paintPost(g,t,true,true)}
  else if(services[S.tool]&&M.in)paint({kind:S.tool,pts:draft.concat([servicePoint()]),dia:90},true);
  g.restore();
@@ -1099,7 +1123,7 @@ function drawPlan(){
       planHits.unshift({kind:'obj',id:o.id,poly:q.map(p=>[X(p[0]),Yc(p[1])])});
     }else{
       const p=P(i,o.s+o.w/2,-8);const rr=Math.max(4,o.w*V.sc/2);
-      g.beginPath();g.arc(X(p[0]),Yc(p[1]),rr,0,6.283);g.fillStyle=OBJ[o.type].c;g.fill();g.strokeStyle=selO?'#5b3fa8':'#555';g.lineWidth=selO?2.5:1;g.stroke();
+      g.beginPath();if(round363(o))g.arc(X(p[0]),Yc(p[1]),rr,0,6.283);else g.rect(X(p[0])-rr,Yc(p[1])-rr,rr*2,rr*2);g.fillStyle=OBJ[o.type].c;g.fill();g.strokeStyle=selO?'#5b3fa8':'#555';g.lineWidth=selO?2.5:1;g.stroke();
       const pp=[];for(let k=0;k<8;k++){const a=k/8*6.283;pp.push([X(p[0])+Math.cos(a)*(rr+3),Yc(p[1])+Math.sin(a)*(rr+3)]);}
       planHits.unshift({kind:'obj',id:o.id,poly:pp});
     }
@@ -1142,7 +1166,8 @@ function drawPlan(){
   }
   if(view!=='ceil')for(const o of S.objs.filter(t=>['drain','outlet'].includes(t.type))){
     const p=P(o.wall,o.s+o.w/2,-8),x=X(p[0]),y=Yc(p[1]),a=Math.max(6,o.w*V.sc/2);
-    g.beginPath();g.arc(x,y,a,0,6.29);g.fillStyle=OBJ[o.type].c;g.fill();g.strokeStyle='#124460';g.stroke();
+    glyph363(g,o,x-a,y-a,2*a,2*a);
+ if(dimLevel)tag363(g,x,y+18+a,(round363(o)?'Ø'+fmt(o.w):fmt(o.w)+'×'+fmt(o.h))+' · H '+fmt(o.sill+o.h/2));
     planHits.unshift({kind:'obj',id:o.id,poly:[[x-a,y-a],[x+a,y-a],[x+a,y+a],[x-a,y+a]]});
   }
   paintLines(g);drawServices(g);if(dimLevel&&S.tool==='select')planDims(g);
@@ -1264,7 +1289,7 @@ function planCursor(){
     if(hit.kind==='vtx'){snap();drag={kind:'vtx',i:hit.i,orig:clone(S.room.poly)};return;}
     if(hit.kind==='obj'){S.sel={k:'obj',id:hit.id};const o=selObj();S.wall=o.wall;snap();drag={kind:'obj',o};render();return;}
     if(hit.kind==='mod'){S.sel=hit.sel;S.wall=hit.sel.wall;render();return;}
-    if(hit.kind==='wall'){panel='properties';document.body.classList.remove('panelOff');S.wall=hit.wall;S.sel=null;render();}
+    if(hit.kind==='wall'){panel='properties';if(!touchMode())document.body.classList.remove('panelOff');S.wall=hit.wall;S.sel=null;render();}
   });
   window.addEventListener('mousemove',e=>{
     const r=cv.getBoundingClientRect();const px=e.clientX-r.left,py=e.clientY-r.top;
@@ -1324,6 +1349,16 @@ function planCursor(){
 })();
 
 /* ================= canvas: mặt đứng ================= */
+function round363(o){return o.type==='drain'||o.shape==='circle'}
+function glyph363(g,o,x,y,w,h){
+ g.beginPath();if(round363(o))g.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);else g.rect(x,y,w,h)
+ g.fillStyle=OBJ[o.type].c;g.fill();g.strokeStyle='#134861';g.stroke()
+}
+function tag363(g,x,y,txt){
+ g.save();g.font='bold 11px Arial';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(txt).width+8
+ x=Math.min(g.canvas.clientWidth-w/2-2,Math.max(w/2+2,x));y=Math.min(g.canvas.clientHeight-10,Math.max(10,y))
+ g.fillStyle='#e3f7f6';g.fillRect(x-w/2,y-9,w,18);g.fillStyle='#075960';g.fillText(txt,x,y);g.restore()
+}
 function drawElv(){
   const cv=$('#elv');const {g,w,h}=setupCanvas(cv);elvHits=[];
   const id=Math.min(S.wall,WN()-1);const len=wlen(id),H=S.room.H;
@@ -1336,7 +1371,7 @@ function drawElv(){
   const label=(txt,x,y,col)=>{g.fillStyle=col||'#555';g.font='11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y);};
   S.objs.filter(o=>o.wall===id).forEach(o=>{
     const r={x:Xs(o.s),y:Ys(o.sill+o.h),w:o.w*sc,h:o.h*sc};const sel=S.sel&&S.sel.k==='obj'&&S.sel.id===o.id;
-    g.fillStyle=OBJ[o.type].c;g.fillRect(r.x,r.y,r.w,r.h);g.strokeStyle=sel?'#5b3fa8':'#37474f';g.lineWidth=sel?2.5:1;g.strokeRect(r.x,r.y,r.w,r.h);
+    if(!['drain','outlet'].includes(o.type)){g.fillStyle=OBJ[o.type].c;g.fillRect(r.x,r.y,r.w,r.h);g.strokeStyle=sel?'#5b3fa8':'#37474f';g.lineWidth=sel?2.5:1;g.strokeRect(r.x,r.y,r.w,r.h);}
     if(o.type==='door'||o.type==='window')label(OBJ[o.type].n+' '+o.w+'×'+o.h,r.x+r.w/2,r.y+r.h/2);
     elvHits.push({r,sel:{k:'obj',id:o.id},obj:o});
   });
@@ -1383,7 +1418,7 @@ function drawElv(){
   for(const hit of elvHits.filter(t=>t.obj&&['outlet','drain'].includes(t.obj.type))){
    const r=hit.r,o=hit.obj;const w=Math.max(10,r.w),h=Math.max(10,r.h);
    r.x-=(w-r.w)/2;r.y-=(h-r.h)/2;r.w=w;r.h=h;
-   g.fillStyle=OBJ[o.type].c;g.fillRect(r.x,r.y,w,h);g.strokeStyle='#164764';g.strokeRect(r.x,r.y,w,h);
+   glyph363(g,o,r.x,r.y,w,h);if(dimLevel)tag363(g,r.x+w/2,r.y-14,(round363(o)?'Ø'+fmt(o.w):fmt(o.w)+'×'+fmt(o.h))+' · H '+fmt(o.sill+o.h/2));
    elvHits.push(hit);
   }
   elevDims(g,id,Xs,Ys);
@@ -1407,7 +1442,7 @@ $('#elv').addEventListener('mousedown',e=>{
    S.tool='select';render();return;
   }
   const hit=elvHits.slice().reverse().find(h=>p[0]>=h.r.x&&p[0]<=h.r.x+h.r.w&&p[1]>=h.r.y&&p[1]<=h.r.y+h.r.h);
-  if(!hit){const q=linkedAt(px,py);if(q&&readyRoom())return openRoom(q.i);S.sel=null;render();return;}
+  if(!hit){S.sel=null;render();return;}
   S.sel=hit.sel;snap();
   const sAt=(p[0]-elvTf.x0)/elvTf.sc;
   if(hit.obj)edrag={kind:'obj',o:hit.obj,grab:sAt-hit.obj.s,z:(elvTf.yb-p[1])/elvTf.sc-hit.obj.sill};
@@ -1635,6 +1670,8 @@ function renderRight(){
       el('button',{class:'danger',onclick:()=>{snap();arr.splice(s.idx,1);S.sel=null;render();}},'Xóa')));
   }else if(o){
     const len=wlen(o.wall);
+    if(['outlet','drain'].includes(o.type)){
+      R.append(action('Kích thước · Ghi chú · Ảnh',()=>site363('item:'+o.id),'full'),action('Xóa thiết bị',()=>{if(!confirm('Xóa thiết bị và ảnh kèm theo?'))return;snap();S.objs=S.objs.filter(a=>a!==o);if(S.room.survey)delete S.room.survey['item:'+o.id];S.sel=null;render()},'danger'));return}
     R.append(el('h3',null,OBJ[o.type].n),
       el('div',{class:'grid2'},
         field('Tường',o.wall,v=>{o.wall=v;render();},{opts:geom().walls.map((_,i)=>[i,edgeName(i)])}),
@@ -1702,7 +1739,7 @@ function payload(){
     return {id:edgeName(i),on:w.on,avoid:!!w.avoid,o:gw.o,u:gw.u,w:gw.w,len:gw.L,e0:gw.e0,e1:gw.e1,bStart:rb.s,bEnd:rb.e,uStart:ru.s,uEnd:ru.e,
       bAlign:w.bAlign||'start',uAlign:w.uAlign||'start',
       base:w.on?S.items[i].base:[],upper:w.on?S.items[i].upper:[],
-      objs:S.objs.filter(o=>o.wall===i).map(o=>({id:o.id,type:o.type,s:o.s,w:o.w,h:o.h,sill:o.sill}))};
+      objs:S.objs.filter(o=>o.wall===i).map(o=>({id:o.id,type:o.type,s:o.s,w:o.w,h:o.h,sill:o.sill,shape:o.shape}))};
   });
   return {version:3,room:S.room,cfg:S.cfg,walls};
 }
@@ -1840,7 +1877,7 @@ window.addEventListener('keydown',e=>{
   if(view==='three'&&['Delete','Backspace'].includes(e.key))return;
   if(e.key==='Delete'||e.key==='Backspace'){if(selectedMark()){removeMark(selectedMark());return;}
     const m=selMod();if(m){snap();S.items[S.sel.wall][S.sel.row].splice(S.sel.idx,1);S.sel=null;render();return;}
-    const o=selObj();if(o){snap();S.objs=S.objs.filter(x=>x.id!==o.id);S.sel=null;render();}
+    const o=selObj();if(o){snap();if(S.room.survey)delete S.room.survey['item:'+o.id];S.objs=S.objs.filter(x=>x.id!==o.id);S.sel=null;render();}
   }
 });
 
@@ -1979,16 +2016,16 @@ function drawModel(){
  }
  function slab(z,h,c){
  const shape=new T.Shape(poly.map(([x,y])=>new T.Vector2(x-target.x,y-target.y)));
- mesh(new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false}),c,new T.Vector3(target.x,target.y,z));
+ mesh(new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false}),c,new T.Vector3(target.x,target.y,z)).userData.site=z<0?'floor':'roof';
  }
  if(look.walls)for(const q of extraLines())q.pts.slice(1).forEach((b,j)=>{const a=q.pts[j];mesh(new T.BoxGeometry(dist(a,b),q.t,H),'#f3f0ea',world([(a[0]+b[0])/2,(a[1]+b[1])/2],H/2),Math.atan2(b[1]-a[1],b[0]-a[0]))});
  if(!R.open)slab(-Math.max(10,S.cfg.floorT),Math.max(10,S.cfg.floorT),'#d3c4af');
  if(look.roof&&!R.open)slab(H,R.ceilingT||15,'#fffaf2');
  geom().walls.forEach((f,i)=>{
- const rot=Math.atan2(f.u[1],f.u[0]),wall=new T.Group();wall.userData.face=f.w;scene.add(wall);
+ const rot=Math.atan2(f.u[1],f.u[0]),wall=new T.Group();wall.userData.site='wall:'+i;wall.userData.face=f.w;scene.add(wall);
  function box(s,k,z,w,d,h,c,par=scene){
  if(w<=0||h<=0||d<=0)return;
- mesh(new T.BoxGeometry(w,d,h),c,world(P(i,s+w/2,k+d/2),z+h/2),rot,par);
+ return mesh(new T.BoxGeometry(w,d,h),c,world(P(i,s+w/2,k+d/2),z+h/2),rot,par);
  }
  let end=0;const t=R.wallT,wallPiece=(s,e,z,h)=>{
  let parts=[[s,e,0,t]];
@@ -2004,7 +2041,10 @@ function drawModel(){
  wallPiece(end,o.s,0,H);wallPiece(o.s,o.s+o.w,0,o.sill);wallPiece(o.s,o.s+o.w,o.sill+o.h,H-o.sill-o.h);
  end=o.s+o.w;
  if(o.type==='window')box(o.s,t/2,o.sill,o.w,12,o.h,'#acd9eb',wall);
- }else if(look.services)box(o.s,-24,o.sill,o.w,24,o.h,OBJ[o.type].c);
+ }else if(look.services){
+ const geo=round363(o)?new T.CylinderGeometry(o.w/2,o.w/2,24,40):new T.BoxGeometry(o.w,24,o.h);
+ mesh(geo,OBJ[o.type].c,world(P(i,o.s+o.w/2,-12),o.sill+o.h/2),rot).userData.site='item:'+o.id;
+ }
  });
  wallPiece(end,f.L,0,H);
  if(!S.walls[i].on)return;
@@ -2040,10 +2080,10 @@ function drawModel(){
  });
  for(const t of marks()){if(t.corner!=null?!look.walls:!look.services)continue;
  const z=t.ceiling?H-8:(t.z||0)+6,c=services[t.kind][1];
- if(t.kind==='column')mesh(new T.BoxGeometry(t.dia,t.depth,H),c,world(t.pts[0],H/2));else if(t.pts.length===1)mesh(new T.CylinderGeometry(t.dia/2,t.dia/2,12,32).rotateX(Math.PI/2),c,world(t.pts[0],z));
+ if(t.kind==='column')mesh(new T.BoxGeometry(t.dia,t.depth,H),c,world(t.pts[0],H/2));else if(t.pts.length===1)mesh(new T.CylinderGeometry(t.dia/2,t.dia/2,12,32).rotateX(Math.PI/2),c,world(t.pts[0],z)).userData.site='item:'+t.id;
  else for(let i=1;i<t.pts.length;i++){
  const a=world(t.pts[i-1],z),b=world(t.pts[i],z);if(a.distanceTo(b)<.1)continue;
- mesh(new T.TubeGeometry(new T.LineCurve3(a,b),1,10,8,false),c,new T.Vector3(),0,scene,false);
+ mesh(new T.TubeGeometry(new T.LineCurve3(a,b),1,['feed','waste'].includes(t.kind)?t.dia/2:10,12,false),c,new T.Vector3(),0,scene,false).userData.site='item:'+t.id;
  }}
  paintModel();
 }
@@ -2055,7 +2095,7 @@ function paintModel(){
  Object.assign(camera,{left:-size*w,right:size*w,top:size*h,bottom:-size*h});
  camera.position.set(u*b,v*b,Math.sin(look.tilt)).multiplyScalar(span*3).add(target);
  camera.lookAt(target);camera.updateProjectionMatrix();
- for(const child of scene.children){const n=child.userData.face;if(n)child.visible=look.walls&&(!look.auto||n[0]*u+n[1]*v<=0)}
+ for(const child of scene.children){const n=child.userData.face;if(n)child.visible=look.walls&&(S.room.open||!look.auto||n[0]*u+n[1]*v<=0)}
  renderer.render(scene,camera);
 }
 const orbitCanvas=$('#model');
@@ -3013,6 +3053,200 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 */
+</script><script>
+(()=>{
+const dlg=el('dialog',{id:'site363'}),toolbar=el('div',{id:'tools363'})
+document.body.append(dlg)
+$('#roomStrip').after(toolbar)
+const btn=(label,fn,c='')=>el('button',{type:'button',class:c,onclick:fn},label)
+const kind=o=>o.kind||o.type
+const eq=()=>[...S.objs.filter(o=>['drain','outlet'].includes(o.type)),...marks().filter(t=>['floor','feed','waste'].includes(t.kind))]
+const size=o=>o.kind?'Ø'+fmt(o.dia):round363(o)?'Ø'+fmt(o.w):fmt(o.w)+' × '+fmt(o.h)
+const name=o=>utilityNames[kind(o)]+' · '+(o.kind?'':edgeName(o.wall)+' · ')+size(o)+' mm'
+const getKey=o=>'item:'+o.id
+const all=()=>[['room','Toàn phòng'],...geom().walls.map((f,i)=>['wall:'+i,'Tường '+edgeName(i)+' · '+fmt(f.L)+' mm']),['floor','Sàn'],['roof','Trần'],...eq().map(o=>[getKey(o),name(o),o])]
+const jpeg=v=>typeof v==='string'&&v.startsWith('data:image/jpeg;base64,')
+let last='',lock=false
+function show(key='room'){
+ if(S.room.blank||box||D||draft.length||moving||ink)return toast('Hoàn tất bản vẽ trước.','warn')
+ if(lock)return
+ const options=all(),item=options.find(a=>a[0]===key)||options[0],obj=item[2]
+ key=item[0];last=key
+ const room=S.room,data=room.survey?.[key]||{},photos=Array.isArray(data.photos)?data.photos.filter(jpeg):[]
+ let dirty=false
+ const error=el('div',{class:'msg363',role:'alert'}),title=el('b',null,obj?'Kích thước thiết bị · mm':'Ghi chú và ảnh hiện trạng')
+ const note=el('textarea',{rows:3,maxlength:1600,placeholder:'Ví dụ: Tường cong 8 mm ở giữa, cần chừa khe…'})
+ note.value=typeof data.note==='string'?data.note:''
+ const choose=el('select',{id:'target363'},...options.map(([v,n])=>el('option',{value:v},n+(room.survey?.[v]?.photos?.length?' · '+room.survey[v].photos.length+' ảnh':room.survey?.[v]?.note?' · ✎':''))))
+ choose.value=key
+ const fields=el('div',{class:'f363'}),pics=el('div',{class:'pics363'}),stats=el('small')
+ const canLeave=()=>!lock&&(!dirty||confirm('Bỏ thay đổi chưa lưu?'))
+ choose.onchange=()=>{if(canLeave())show(choose.value);else choose.value=key}
+ const cancel=()=>{if(canLeave())dlg.close()}
+ dlg.oncancel=e=>{e.preventDefault();cancel()}
+ dlg.onkeydown=e=>e.stopPropagation()
+ dlg.oninput=e=>{if(e.target!==choose)dirty=true}
+ function field(k,label,value){
+ const input=el('input',{id:'v363'+k,type:'number',step:'any',inputmode:'decimal',value:r2(value)})
+ fields.append(el('label',null,label,input))
+ return input
+ }
+ function val(k){const v=$('#v363'+k).valueAsNumber;if(!Number.isFinite(v)||v<0)throw Error('Kiểm tra các ô kích thước.');return v}
+ let patch=()=>({})
+ if(obj&&!obj.kind){
+ const i=obj.wall,L=wlen(i),socket=obj.type==='outlet',shape=el('select',{id:'shape363'},...['Vuông','Chữ nhật','Tròn'].map((s,i)=>el('option',{value:['square','rect','circle'][i]},s)))
+ shape.value=round363(obj)?'circle':obj.w===obj.h?'square':'rect'
+ if(socket)fields.append(el('label',{class:'span363'},'Kiểu ổ cắm',shape))
+ const w=field('w','Kích thước',obj.w),h=field('h','Chiều rộng',obj.h)
+ const update=()=>{const c=shape.value==='circle';w.parentNode.firstChild.textContent=c?(socket?'Bán kính R':'Đường kính Ø'):shape.value==='square'?'Cạnh':'Chiều dài';h.parentNode.hidden=shape.value!=='rect';w.value=socket&&c?obj.w/2:obj.w}
+ update();shape.onchange=update
+ field('a','Tâm cách '+pointName(i),L-obj.s-obj.w/2);field('z','Cao tâm từ sàn',obj.sill+obj.h/2)
+ patch=()=>{const shapeVal=shape.value,W=val('w')*(socket&&shapeVal==='circle'?2:1),H=shapeVal==='rect'?val('h'):W,a=val('a'),z=val('z')
+ if(W<1||H<1||a<W/2||a>L-W/2||z<H/2||z>room.H-H/2)throw Error('Thiết bị vượt mép tường hoặc kích thước quá nhỏ. Kiểm tra tâm và kích thước.')
+ return {shape:shapeVal,w:W,h:H,s:L-a-W/2,sill:z-H/2}}
+ }else if(obj){
+ field('d','Đường kính Ø',obj.dia)
+ patch=()=>{const d=val('d');if(d<1||d>2000)throw Error('Đường kính từ 1 đến 2000 mm.');return {dia:d,depth:d}}
+ if(obj.kind==='floor'){
+ const [x,y]=obj.pts[0],i=obj.ref??nearestWall(x,y,Infinity)?.i,f=geom().walls[i]
+ if(f){const dx=x-f.o[0],dy=y-f.o[1],k=dx*f.w[0]+dy*f.w[1]
+ field('a','Tâm cách '+pointName(i),f.L-dx*f.u[0]-dy*f.u[1]);field('b','Cách tường '+edgeName(i),Math.abs(k))
+ const dia=patch;patch=()=>{const a=val('a'),p=P(i,f.L-a,(k>0?1:-1)*val('b'))
+ if(a>f.L||!room.open&&!inPoly(p,room.poly))throw Error('Tâm thoát sàn nằm ngoài giới hạn.')
+ return {...dia(),pts:[p],ref:i}}}
+ }else fields.append(el('small',{class:'span363'},'Các đoạn (mm) · '+obj.pts.slice(1).map((p,j)=>fmt(dist(p,obj.pts[j]))).join(' / ')))
+ }
+ const pack=()=>({note:note.value.trim(),photos})
+ const bytes=()=>{let p=project();let r=p.rooms[p.active].state.room;(r.survey||={})[key]=pack();return new Blob([JSON.stringify(p)]).size}
+ function gallery(){
+ pics.replaceChildren();stats.textContent=photos.length+' ảnh · Công trình '+(bytes()/1e6).toFixed(2)+' / 3,50 MB'
+ photos.forEach((src,i)=>{
+ const img=el('img',{src,alt:'Ảnh '+(i+1)});img.onclick=()=>img.parentNode.classList.toggle('large363')
+ pics.append(el('div',null,img,btn('Xóa ảnh',()=>{if(!lock){photos.splice(i,1);dirty=true;gallery()}},'danger')))
+ })
+ }
+ async function addFile(file){
+ if(!file||lock)return
+ lock=true;error.textContent='Đang nén ảnh…'
+ const url=URL.createObjectURL(file)
+ try{
+ const img=new Image();img.src=url;await img.decode()
+ const cv=document.createElement('canvas'),factor=Math.min(1,1280/Math.max(img.width,img.height))
+ cv.width=Math.max(1,Math.round(img.width*factor));cv.height=Math.max(1,Math.round(img.height*factor));cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height)
+ let src=cv.toDataURL('image/jpeg',.76)
+ if(src.length>420000)src=cv.toDataURL('image/jpeg',.53)
+ if(!jpeg(src))throw Error()
+ photos.push(src)
+ if(bytes()>3500000){photos.pop();error.textContent='Ảnh vượt giới hạn. Hãy bớt ảnh trước khi thêm.';return}
+ dirty=true;gallery();error.textContent='Ảnh đã nén. Bấm Lưu để giữ ảnh.'
+ }catch{error.textContent='Không đọc được ảnh. Hãy thử JPG hoặc PNG.'}finally{URL.revokeObjectURL(url);lock=false}
+ }
+ function picker(camera){
+ const input=el('input',{type:'file',accept:'image/*',hidden:true})
+ if(camera)input.setAttribute('capture','environment')
+ input.onchange=()=>{addFile(input.files[0]);input.value=''}
+ return el('span',null,input,btn(camera?'📷 Chụp ảnh':'Chọn ảnh',()=>{if(!lock)input.click()}))
+ }
+ function save(){
+ if(lock)return
+ try{
+ const changes=patch()
+ if(room!==S.room)throw Error('Phòng đã thay đổi.')
+ if(bytes()>3500000)throw Error('Bản đo vượt giới hạn 3,50 MB. Vui lòng bớt ảnh.')
+ snap();if(obj)Object.assign(obj,changes)
+ const sv=room.survey||={}
+ if(photos.length||note.value.trim())sv[key]=pack();else delete sv[key]
+ dlg.close();render();toast('Đã lưu vào bản đo.')
+ }catch(e){error.textContent=e.message}
+ }
+ dlg.replaceChildren(el('div',{class:'row363'},title,btn('✕',cancel)),choose,fields,el('label',null,'✎ Ghi chú',note),el('div',{class:'row363'},picker(true),picker(false)),pics,stats,error,el('div',{class:'row363 foot363'},btn('Hủy',cancel),btn('Lưu',save,'pri')))
+ gallery();if(!dlg.open)dlg.showModal();dlg.scrollTop=0
+}
+function selected(){return selObj()||selectedMark()}
+function current(){const o=selected();return o&&eq().includes(o)?getKey(o):view==='ceil'?'roof':view==='elev'?'wall:'+S.wall:'room'}
+const oldRender=render
+render=(...args)=>{
+ oldRender(...args)
+ toolbar.hidden=!!S.room.blank||S.tool!=='select'||S.step!==1
+ const sv=Object.values(S.room.survey||{}),count=sv.reduce((n,s)=>n+(s.photos?.length||0),0)
+ toolbar.replaceChildren(btn('✎ Ghi chú'+(sv.some(s=>s.note)?' •':''),()=>show(current())),btn('📷 Hiện trạng'+(count?' · '+count:''),()=>show(current())),btn('DIM thiết bị',()=>show(current().startsWith('item:')?current():eq().length?getKey(eq()[0]):'room')))
+}
+window.site363=show
+const layer=el('div',{id:'label363'})
+orbitCanvas.parentNode.append(layer)
+let labels=true
+const basePaint=paintModel
+paintModel=()=>{
+ basePaint();layer.replaceChildren()
+ if(!labels||view!=='three'||!camera||!scene||!dimLevel||look.roof&&!S.room.open||!look.services)return
+ const W=orbitCanvas.clientWidth,H=orbitCanvas.clientHeight,used=[]
+ if(!W||!H)return
+ for(const o of eq()){
+ const p=o.kind?o.pts[0]:P(o.wall,o.s+o.w/2,-24),z=o.kind?(o.z||0)+10:o.sill+o.h/2
+ const v=new THREE.Vector3(...p,z).project(camera),x=(1+v.x)*W/2,y=(1-v.y)*H/2
+ if(x<0||y<0||x>W||y>H)continue
+ const text=size(o)+(o.kind?'':' · H '+fmt(z))
+ const w=Math.min(W-4,Math.max(52,text.length*6.6+18)),l=Math.max(2,Math.min(W-w-2,x-w/2))
+ const top=[-36,12,-65,41,-94,70].map(d=>y+d).find(t=>t>1&&t<H-25&&!used.some(a=>a.l<l+w&&l<a.l+a.w&&Math.abs(a.t-t)<26))
+ if(top===undefined)continue
+ used.push({l,w,t:top})
+ const b=btn(text,()=>show(getKey(o))),line=el('i')
+ b.title=name(o);b.style.cssText='left:'+l+'px;top:'+top+'px;width:'+w+'px'
+ const dx=l+w/2-x,dy=top+12-y
+ line.style.cssText='left:'+x+'px;top:'+y+'px;width:'+Math.hypot(dx,dy)+'px;transform:rotate('+Math.atan2(dy,dx)+'rad)'
+ layer.append(line,b)
+ }
+}
+const prevTools=modelTools
+modelTools=()=>{prevTools();$('#modelTools').prepend(field('DIM',labels,v=>{labels=v;paintModel()},{type:'checkbox',full:false}))}
+
+function pick3(e){
+ if(!scene||!camera)return
+ const r=orbitCanvas.getBoundingClientRect(),ray=new THREE.Raycaster()
+ ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},camera)
+ const hits=ray.intersectObjects(scene.children,true).filter(h=>{let q=h.object;if(!q.isMesh)return false;while(q){if(!q.visible)return false;q=q.parent}return true})
+ const hit=hits.find(h=>h.object.userData.site||h.object.parent?.userData.site)?.object
+ if(hit){const id=hit.userData.site||hit.parent?.userData.site;if(id){const room=S.room;setTimeout(()=>{if(S.room===room&&view==='three'&&!dlg.open)show(id)},100)}}
+}
+let start=null
+orbitCanvas.addEventListener('pointerdown',e=>{start=e.isPrimary?[e.clientX,e.clientY]:null})
+orbitCanvas.addEventListener('pointerup',e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<5)pick3(e);start=null})
+for(const cv of [$('#plan'),$('#elv')]){
+ let down
+ cv.addEventListener('mousedown',e=>{
+ down=null
+ if(e.button||S.tool!=='select'||S.room.blank||box||spaceDown)return
+ const r=cv.getBoundingClientRect(),x=e.clientX-r.x,y=e.clientY-r.y
+ let key
+ if(cv.id==='plan'){
+ const [a,b]=toW(x,y)
+ const nearest=eq().map(o=>{const p=o.kind?o.pts[0]:P(o.wall,o.s+o.w/2,-8);return [o,dist(p,[a,b])*V.sc]}).sort((a,b)=>a[1]-b[1])[0]
+ if(view!=='ceil'&&nearest&&nearest[1]<14)key=getKey(nearest[0])
+ else if(view==='ceil')key='roof'
+ else if(['waste','feed'].includes(markHit(x,y)?.t?.kind))key=getKey(markHit(x,y).t)
+ else if(!markHit(x,y)&&!planHits.some(h=>h.kind==='vtx'&&Math.hypot(x-h.cx,y-h.cy)<9)){
+ const f=nearestWall(a,b,10)
+ if(f)key='wall:'+f.i
+ else if(!S.room.open&&inPoly([a,b],S.room.poly)&&!planHits.some(h=>h.poly&&inPoly([x,y],h.poly)))key='floor'
+ }
+ }else{
+ const hit=elvHits.slice().reverse().find(h=>x>=h.r.x-3&&x<=h.r.x+h.r.w+3&&y>=h.r.y-3&&y<=h.r.y+h.r.h+3)
+ if(hit?.obj&&eq().includes(hit.obj))key=getKey(hit.obj)
+ else if(!hit)key='wall:'+S.wall
+ }
+ if(key)down=[e.clientX,e.clientY,key]
+ },true)
+ window.addEventListener('mouseup',e=>{
+ const q=down;down=null
+ if(!q||Math.hypot(e.clientX-q[0],e.clientY-q[1])>5||box||dlg.open)return
+ if(q[2].startsWith('item:')){const o=eq().find(o=>getKey(o)===q[2]);if(!o)return;S.sel={k:o.kind?'service':'obj',id:o.id};if(!o.kind)S.wall=o.wall}
+ if(touchMode())document.body.classList.add('panelOff')
+ render();show(q[2])
+ })
+}
+render()
+})()
+
 </script><script>
 (()=>{
 const BASE='https://daiminhgr-cmyk.github.io/dmh-survey/', config={url:'https://cvjksucciqzkvrytvzlx.supabase.co',pub:'sb_publishable_r9IX-9GpHNKIk-WTS9IbpA_iP2OFZgm'}
